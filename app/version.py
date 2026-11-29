@@ -6,9 +6,9 @@ from this module instead of hard-coding a version string.
 
 from __future__ import annotations
 
-VERSION = "0.8.4"
-RELEASE_DATE = "2026-11-25"
-CODENAME = "Beacon"
+VERSION = "0.8.5"
+RELEASE_DATE = "2026-11-29"
+CODENAME = "Keystone"
 
 THEMES = [
     {"key": "aurora", "name": "极光 · Aurora", "description": "深蓝玻璃质感，默认风格"},
@@ -23,6 +23,19 @@ THEMES = [
 ]
 
 RELEASES = [
+    {
+        "version": "0.8.5",
+        "date": "2026-11-29",
+        "codename": "Keystone",
+        "summary": "修复判定阶段间歇 502/400 导致整单报废与僵尸事件回归；新增 Wikidata 结构化知识兜底，解决「水的化学式是 H2O」等常识/定义题稳定零证据",
+        "changes": [
+            "判定重试：LLM_MAX_RETRIES=3 现真正生效（此前写死 max_retries=0），端点内指数退避重试；502/503 与网关「400 Inappropriate input/output rejected for security」内容审核误拒纳入重试，真正的参数错误仍不重试",
+            "判定请求瘦身证据：不再把 600 字片段 / content_hash / 独立性链 ID 等内部字段塞进 prompt，片段压到 220 字、只留 title/url/snippet/domain，显著降低大证据量命题触发上游 502 的概率",
+            "僵尸事件回归：job 失败时同步把对应 event 置为 failed，避免 event 永久停在 queued 造成前端/订阅僵尸；worker 重启回收全部残留 running 任务",
+            "常识题检索兜底：新增 Wikidata 结构化知识图谱通道（权威 authority 类，非维基百科正文），新闻 RSS 覆盖不到的定义/常识命题如「水的化学式是 H2O」现可拿到 H₂O 等结构化事实证据；维基百科正文/百度/知乎仍禁入",
+            "实测：水化学式题 discovered 7 / relevant 2 / accepted 2（此前 0/0/0），静夜思 2 条证据；新增 4 项回归测试，共 17 项通过",
+        ],
+    },
     {
         "version": "0.8.4",
         "date": "2026-11-25",

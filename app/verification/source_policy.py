@@ -108,6 +108,10 @@ AUTHORITY_DOMAINS: set[str] = {
     "science.org",
     "pnas.org",
     "pubmed.ncbi.nlm.nih.gov",
+    # 2026-11-29: Wikidata 是结构化知识图谱（非用户编辑的百科正文），用于
+    # 「水的化学式是 H2O」这类新闻 RSS 永远覆盖不到的常识/定义命题。
+    # wikipedia.org / baike.com 仍在 BLOCKED_DOMAINS，不受影响。
+    "wikidata.org",
 } | CN_AUTHORITY_DOMAINS
 
 # ---------------------------------------------------------------------------
@@ -225,7 +229,8 @@ def source_policy_payload() -> Dict:
         "cn_authorities": sorted(CN_AUTHORITY_DOMAINS),
         "blocked_examples": sorted(BLOCKED_DOMAINS),
         "note": (
-            "仅收录全球公信力靠前的媒体、专业事实核查机构、国际搜索引擎入口、权威一手资料机构以及"
-            "新华社/人民日报/央视等中文权威媒体。百度/QQ/搜狐/虎嗅/维基百科等聚合站、百科站与内容农场不进入证据池。"
+            "仅收录全球公信力靠前的媒体、专业事实核查机构、国际搜索引擎入口、权威一手资料机构、"
+            "新华社/人民日报/央视等中文权威媒体，以及用于常识/定义命题的 Wikidata 结构化知识图谱。"
+            "百度/QQ/搜狐/虎嗅/维基百科正文/百科站与内容农场不进入证据池。"
         ),
     }

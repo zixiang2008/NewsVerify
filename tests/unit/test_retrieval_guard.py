@@ -7,6 +7,8 @@ from app.ingest.open_web import (
 )
 from app.verification.evidence import is_block_page
 from app.verification.judge import judge_claim
+from app.verification.llm import LLMClient
+from app.verification.knowledge import _is_definition, extract_subject, search_knowledge
 from app.verification.search import filter_relevant
 
 
@@ -72,3 +74,43 @@ async def test_cited_urls_must_come_from_evidence(monkeypatch):
     result = await judge_claim("x", [{"url": "https://www.bbc.com/real", "fetch_error": None}])
     assert result["label"] == "supported"
     assert result["cited_urls"] == ["https://www.bbc.com/real"]
+
+
+# --- 2026-11-29 residual faults ---
+
+def test_retryable_transient_errors():
+    # 502/503 与网关的 400 安全误拒值得重试；真正的参数错误不重试。
+    assert LLMClient._is_retryable(Exception("Error code: 502 Bad Gateway"))
+    assert LLMClient._is_retryable(Exception("Error code: 503 Service Unavailable"))
+    assert LLMClient._is_retryable(
+        Exception("Error code: 400 - Inappropriate input/output rejected for security"))
+    assert not LLMClient._is_retryable(
+        Exception("Error code: 400 - invalid_request: unsupported model"))
+
+
+def test_definition_claim_detection_and_subject():
+    assert _is_definition("水的化学式是H2O。")
+    assert _is_definition("What is the capital of France?")
+    assert not _is_definition("乌克兰局势最新进展")
+    assert extract_subject("水的化学式是H2O。") == "水"
+
+
+def test_knowledge_hit_is_trusted_and_relevant():
+    from app.verification.source_policy import classify_source
+
+    hit = {
+        "title": "水 — Wikidata 结构化事实",
+        "url": "https://www.wikidata.org/wiki/Q283",
+        "snippet": "水（Q283）；无机化合物；化学式: H₂O",
+    }
+    assert classify_source(hit["url"])[0] == "authority"
+    assert len(filter_relevant("水的化学式是H2O。", [hit])) == 1
+
+
+async def test_knowledge_fallback_returns_authority_hits():
+    # Live network available on NAS; skip gracefully offline.
+    hits = await search_knowledge("水的化学式是H2O。", max_results=2)
+    if not hits:  # environment without egress
+        return
+    assert all(h["domain"] == "wikidata.org" for h in hits)
+    assert any("H₂O" in h["snippet"] or "H2O" in h["snippet"] for h in hits)

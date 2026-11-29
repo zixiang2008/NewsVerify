@@ -460,6 +460,17 @@ async def run_worker() -> None:
                             jj.status = "failed"
                             jj.error = str(e)[:2000]
                         jj.finished_at = datetime.now(timezone.utc)
+                        if jj.status == "failed":
+                            # 2026-11-29 修复：任务失败时同步把 event 置 failed，否则 event
+                            # 永久停在 queued，前端/订阅看起来像僵尸，只能手工 DELETE。
+                            try:
+                                _eid = (jj.payload or {}).get("event_id")
+                                if _eid:
+                                    _ev = await s2.get(Event, _eid)
+                                    if _ev is not None and _ev.status != "done":
+                                        _ev.status = "failed"
+                            except Exception as _ee:  # noqa: BLE001
+                                print(f"[worker] 标记 event 失败状态出错: {_ee}")
                         await s2.commit()
 
     while True:

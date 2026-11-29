@@ -1,6 +1,6 @@
 # NewsVerify Software Specification
 
-**Version:** 0.8.4 (Beacon) · **Release date:** 2026-11-25  
+**Version:** 0.8.5 (Keystone) · **Release date:** 2026-11-29  
 **Repository:** https://github.com/zixiang2008/NewsVerify  
 **Live console:** https://new.caishen.today (LAN: `http://192.168.8.253:8095`)
 
@@ -69,7 +69,7 @@ The evidence pool uses a strict whitelist (`app/verification/source_policy.py`) 
 | Global search engines | Google, Bing, DuckDuckGo, Yahoo, Brave, Startpage | Traceable retrieval entry points only, not editorial evidence |
 | Authoritative primary sources | NASA, NOAA, WHO, UN, OECD, Science, PNAS, etc. | Directly verifiable original material |
 
-Baidu Baike/Wenku, QQ, Sohu, Huxiu, Wikipedia and similar aggregators, encyclopedias and content farms are rejected during retrieval. They never enter the evidence pool or appear as openable source links in the console. The whitelist is published through `/api/source-policy` and a dashboard panel for auditability.
+Baidu Baike/Wenku, QQ, Sohu, Huxiu, **Wikipedia prose** and similar aggregators, encyclopedias and content farms are rejected during retrieval. They never enter the evidence pool or appear as openable source links in the console. The one exception is **Wikidata** (`wikidata.org`, listed as a trusted `authority` source since v0.8.5): it supplies only entity labels, descriptions and structured statements (e.g. "water → chemical formula H₂O") for common-knowledge/definitional claims that news RSS can never cover, with the evidence link kept as the Wikidata entity page for auditability. Wikipedia prose, Baidu and Zhihu remain strictly blocked. The whitelist is published through `/api/source-policy` and a dashboard panel for auditability.
 
 Each step writes a progress entry into `jobs.result.progress`, which the web console renders as a live timeline.
 

@@ -1,8 +1,18 @@
 # Changelog
 
-All notable changes to NewsVerify are documented here. The current version is **0.8.4 (Beacon, 2026-11-25)**.
+All notable changes to NewsVerify are documented here. The current version is **0.8.5 (Keystone, 2026-11-29)**.
 
 The single source of truth for the version is [`app/version.py`](app/version.py). Web UI, API, `pyproject.toml`, `compose.yaml` and documentation all follow it.
+
+## 0.8.5 — Keystone (2026-11-29)
+
+修复两处残留故障：判定阶段间歇 502/400 导致整单报废与僵尸事件回归；「水的化学式是H2O」等常识/定义题稳定零证据。
+
+- **判定可靠性**：`LLM_MAX_RETRIES=3` 现真正生效（此前写死 `max_retries=0`），端点内指数退避重试；502/503 与网关「400 Inappropriate input/output rejected for security」内容审核误拒纳入重试，真正参数错误仍不重试。修复俄乌题在证据持久化后判定环节整单报废。
+- **判定请求瘦身**：不再把 600 字片段 / content_hash / 独立性链 ID 等内部字段塞进 prompt，片段压到 220 字、只保留 title/url/snippet/domain，降低大证据量命题触发上游 502 的概率。
+- **僵尸事件修复**：job 失败时同步把对应 event 置为 `failed`，不再永久停在 `queued`。
+- **常识题兜底**：新增 Wikidata 结构化知识图谱通道（可信 `authority` 类，区别于被禁的维基百科正文），覆盖新闻 RSS 永远无法命中的定义/常识命题。「水的化学式是H2O。」实测 discovered 7 / relevant 2 / accepted 2（此前 0/0/0）；维基百科正文/百度/知乎仍禁入。
+- **测试**：新增 4 项回归测试，共 17 项通过。
 
 ## 0.8.4 — Beacon (2026-11-25)
 

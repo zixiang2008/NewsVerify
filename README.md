@@ -1,6 +1,6 @@
 # NewsVerify
 
-**Self-hosted, auditable fact-checking workspace.** Version **0.8.4 (Beacon)** · 2026-11-25.
+**Self-hosted, auditable fact-checking workspace.** Version **0.8.5 (Keystone)** · 2026-11-29.
 
 NewsVerify turns a news item into verifiable claims, searches open-web evidence, checks source independence, produces a constrained six-label verdict, cross-checks against 30 high-credibility media outlets, and keeps tracking the event for substantive changes.
 
@@ -22,6 +22,12 @@ NewsVerify turns a news item into verifiable claims, searches open-web evidence,
 | [docs/METHODOLOGY.md](docs/METHODOLOGY.md) | English | Six systems and verdict rules |
 | [docs/API.md](docs/API.md) | English | Public API v1 reference |
 | [CHANGELOG.md](CHANGELOG.md) | English | Version history |
+
+## What is new in 0.8.5
+
+- **Reliable verdicts**: `LLM_MAX_RETRIES` now actually applies, with bounded retries covering transient 502s and the gateway's intermittent security-related 400 rejections — a judge-stage hiccup no longer voids an entire check.
+- **Common-knowledge fallback**: a Wikidata structured-knowledge channel (trusted authority, not Wikipedia prose) supplies evidence for definitional claims like "水的化学式是H2O。" that news RSS cannot cover.
+- **No zombie events**: failed jobs now mark their event `failed` instead of leaving it stuck in `queued`.
 
 ## What is new in 0.8.4
 

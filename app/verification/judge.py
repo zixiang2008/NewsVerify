@@ -22,7 +22,23 @@ Return JSON: {"label":..., "confidence":0.0-1.0, "rationale":"...", "counter_arg
 async def judge_claim(claim_text: str, evidence_items: List[Dict[str, Any]]) -> Dict[str, Any]:
     llm = LLMClient()
     settings = get_settings()
-    ev_text = json.dumps(evidence_items[:20], ensure_ascii=False, indent=2)
+    # 2026-11-29: 判定请求体瘦身。过去把每条证据的完整 600 字片段、64 位
+    # content_hash、independence_chain_id、discovery 等内部字段一股脑塞进
+    # prompt，6 条证据就 6500+ 字符，上游网关对大体积/内容审核偶发返回
+    # 502 或 400 security-rejected。模型判定只需要 url/title/片段三要素，
+    # 这里只保留必要字段并把片段压到 220 字，显著降低失败率与 token 成本。
+    compact: List[Dict[str, Any]] = []
+    for e in evidence_items[:12]:
+        if not isinstance(e, dict):
+            continue
+        snippet = str(e.get("snippet") or "")[:220]
+        compact.append({
+            "title": str(e.get("title") or "")[:160],
+            "url": str(e.get("url") or ""),
+            "snippet": snippet,
+            "domain": str(e.get("domain") or ""),
+        })
+    ev_text = json.dumps(compact, ensure_ascii=False, indent=2)
     user = f"Claim:\n{claim_text}\n\nEvidence:\n{ev_text}\n\nJudge now."
     data = await llm.chat_json(SYSTEM, user, model=settings.llm_judge_model)
     label = data.get("label", "insufficient_evidence")

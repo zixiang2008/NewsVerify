@@ -131,11 +131,19 @@ async def collect_evidence(claim_text: str, max_results: int = 8,
     # 2026-11-24 P3: 过去用 gather 统一等待，任何一条慢通道超时都会取消全部
     # 通道（包括已经完成的 RSS），导致"失败路径 80 秒且 0 证据"。现在逐条
     # 完成即并入候选池，并为每条通道单独设超时。
+    async def _knowledge() -> List[Dict[str, Any]]:
+        # 2026-11-29: 常识/定义类命题（如「水的化学式是 H2O」）在新闻 RSS 中
+        # 永远找不到支撑证据——新闻只承载时效性报道。Wikidata 结构化知识图谱
+        # 是正确的权威兜底，经 source_policy 白名单（wikidata.org）进入证据池。
+        from app.verification.knowledge import search_knowledge
+        return await search_knowledge(claim_text, max_results=max_results)
+
     candidate_hits: List[Dict[str, Any]] = []
     channels = [
         ("search", asyncio.wait_for(unified_search(queries[0], max_results=max_results * 3), timeout=8)),
         ("refutation", asyncio.wait_for(unified_search(queries[1], max_results=max_results * 3), timeout=8)),
         ("rss", asyncio.wait_for(_rss(), timeout=12)),
+        ("knowledge", asyncio.wait_for(_knowledge(), timeout=8)),
     ]
     tasks = [asyncio.create_task(coro) for _, coro in channels]
     task_names = {t: name for t, (name, _) in zip(tasks, channels)}

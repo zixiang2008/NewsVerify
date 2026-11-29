@@ -2,7 +2,7 @@
 
 > 个人新闻事实核查与追踪服务，部署在群晖 NAS（N150-P）上，通过 Telegram Bot 与网页双入口使用。
 > 域名：`new.caishen.today`（Cloudflare Tunnel 公网入口）；局域网入口：`http://192.168.8.253:8095`。
-> 软件版本：0.8.4（Beacon） · 文档更新：2026-11-25
+> 软件版本：0.8.5（Keystone） · 文档更新：2026-11-29
 
 ---
 
@@ -103,7 +103,7 @@ NewsVerify/
 ├── .gitignore                # 防止 .env / 缓存 / 构建产物进入 Git
 ├── Dockerfile                # 应用镜像（bot/worker 共用）
 ├── compose.yaml              # 三容器编排（db / bot / worker）
-├── pyproject.toml            # 依赖与项目元数据（Python ≥3.11，版本 0.8.4）
+├── pyproject.toml            # 依赖与项目元数据（Python ≥3.11，版本 0.8.5）
 ├── README.md                 # 默认英文入口与导航
 ├── README.zh-CN.md           # 中文入口与导航
 ├── README.ja.md              # 日文入口与导航
@@ -125,6 +125,7 @@ NewsVerify/
 │   │   └── open_web.py       # 合规公开信息采集（RSS/robots/限速）
 │   ├── integrations/         # 多即时通讯接入适配层（config-driven）
 │   ├── verification/         # 核查核心：主张/搜索/证据/判定/LLM/Top媒体
+│   │   ├── knowledge.py      # Wikidata 结构化知识兜底（常识/定义命题）
 │   │   └── source_policy.py  # 可信来源白名单（允许类别 + 显式拒绝表）
 │   ├── ratings/              # 六大评级体系元数据
 │   └── tracking/             # 追踪差分（内容指纹比对）
