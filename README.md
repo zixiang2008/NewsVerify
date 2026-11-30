@@ -1,6 +1,6 @@
 # NewsVerify
 
-**Self-hosted, auditable fact-checking workspace.** Version **0.8.5 (Keystone)** · 2026-11-29.
+**Self-hosted, auditable fact-checking workspace.** Version **0.8.6 (Anchor)** · 2026-11-30.
 
 NewsVerify turns a news item into verifiable claims, searches open-web evidence, checks source independence, produces a constrained six-label verdict, cross-checks against 30 high-credibility media outlets, and keeps tracking the event for substantive changes.
 
@@ -22,6 +22,11 @@ NewsVerify turns a news item into verifiable claims, searches open-web evidence,
 | [docs/METHODOLOGY.md](docs/METHODOLOGY.md) | English | Six systems and verdict rules |
 | [docs/API.md](docs/API.md) | English | Public API v1 reference |
 | [CHANGELOG.md](CHANGELOG.md) | English | Version history |
+
+## What is new in 0.8.6
+
+- **Self-healing model IDs**: if the upstream gateway deletes the configured model (`sn-glm-5-3-flash` → 404 `model_not_found`), NewsVerify queries `/v1/models` and retries with an available model in the same request. One stale ID can no longer break every check.
+- **Current models**: `LLM_MODEL=glm-5.3-flash` for extraction, `LLM_JUDGE_MODEL=glm-5.4` for verdicts, with an ordered `LLM_MODEL_FALLBACKS` list.
 
 ## What is new in 0.8.5
 

@@ -78,6 +78,24 @@ async def test_cited_urls_must_come_from_evidence(monkeypatch):
 
 # --- 2026-11-29 residual faults ---
 
+class _Fake404(Exception):
+    status_code = 404
+
+
+def test_model_missing_is_detected_separately_from_transient_errors():
+    err = _Fake404('Error code: 404 - model_not_found: 模型不存在: sn-glm-5-3-flash')
+    assert LLMClient._is_model_missing(err)
+    assert not LLMClient._is_retryable(err)
+    assert not LLMClient._is_model_missing(Exception("Error code: 404 - page not found"))
+
+
+def test_model_fallback_candidates_are_parsed_in_order():
+    from app.core.config import Settings
+
+    s = Settings(LLM_MODEL_FALLBACKS="glm-5.4, glm-5.3-flash,glm-5.4, ,deepseek-v4-flash")
+    assert s.model_fallbacks() == ["glm-5.4", "glm-5.3-flash", "deepseek-v4-flash"]
+
+
 def test_retryable_transient_errors():
     # 502/503 与网关的 400 安全误拒值得重试；真正的参数错误不重试。
     assert LLMClient._is_retryable(Exception("Error code: 502 Bad Gateway"))
@@ -114,3 +132,44 @@ async def test_knowledge_fallback_returns_authority_hits():
         return
     assert all(h["domain"] == "wikidata.org" for h in hits)
     assert any("H₂O" in h["snippet"] or "H2O" in h["snippet"] for h in hits)
+
+
+async def test_stale_model_id_falls_back_within_same_request():
+    """2026-11-30: a deleted model ID must not brick the whole verifier."""
+    from types import SimpleNamespace
+
+    calls: list[str] = []
+
+    class _Models:
+        async def list(self):
+            return SimpleNamespace(data=[
+                SimpleNamespace(id="glm-5.4"),
+                SimpleNamespace(id="glm-5.3-flash"),
+            ])
+
+    class _Completions:
+        async def create(self, **kwargs):
+            calls.append(kwargs["model"])
+            if kwargs["model"] == "sn-glm-5-3-flash":
+                raise _Fake404('Error code: 404 - model_not_found: 模型不存在: sn-glm-5-3-flash')
+            return SimpleNamespace(choices=[SimpleNamespace(
+                message=SimpleNamespace(content='{"ok": true}'))])
+
+    class _Client:
+        models = _Models()
+        chat = SimpleNamespace(completions=_Completions())
+
+    LLMClient._resolved_models.clear()
+    LLMClient._endpoint_failures.clear()
+    c = LLMClient.__new__(LLMClient)
+    c.model = "sn-glm-5-3-flash"
+    c.judge_model = "sn-glm-5-3-flash"
+    c.timeout = 5
+    c.endpoints = ["https://llm.example/v1"]
+    c._clients = {c.endpoints[0]: _Client()}
+
+    result = await c.chat_json("system", "user")
+    assert result == {"ok": True}
+    assert calls == ["sn-glm-5-3-flash", "glm-5.4"]
+    assert c.model == "glm-5.4" and c.judge_model == "glm-5.4"
+    LLMClient._resolved_models.clear()

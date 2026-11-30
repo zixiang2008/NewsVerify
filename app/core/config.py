@@ -18,8 +18,14 @@ class Settings(BaseSettings):
     llm_base_url: str = Field(default="http://127.0.0.1:8000/v1", alias="LLM_BASE_URL")
     llm_base_url_fallback: str = Field(default="", alias="LLM_BASE_URL_FALLBACK")
     llm_api_key: str = Field(default="", alias="LLM_API_KEY")
-    llm_model: str = Field(default="gemini-3-flash", alias="LLM_MODEL")
-    llm_judge_model: str = Field(default="gemini-3-flash", alias="LLM_JUDGE_MODEL")
+    llm_model: str = Field(default="glm-5.4", alias="LLM_MODEL")
+    llm_judge_model: str = Field(default="glm-5.4", alias="LLM_JUDGE_MODEL")
+    # Ordered candidates used when a configured model ID disappears from the
+    # upstream /v1/models list (2026-11-30 outage: sn-glm-5-3-flash -> 404).
+    llm_model_fallbacks: str = Field(
+        default="glm-5.4,glm-5.3-flash,deepseek-v4.1-flash,deepseek-v4-flash",
+        alias="LLM_MODEL_FALLBACKS",
+    )
     llm_timeout_seconds: int = Field(default=60, alias="LLM_TIMEOUT_SECONDS")
     llm_max_retries: int = Field(default=3, alias="LLM_MAX_RETRIES")
 
@@ -31,6 +37,15 @@ class Settings(BaseSettings):
             u = (u or "").strip().rstrip("/")
             if u and u not in out:
                 out.append(u)
+        return out
+
+    def model_fallbacks(self) -> list[str]:
+        """Ordered replacement candidates for a stale/deleted model ID."""
+        out: list[str] = []
+        for part in self.llm_model_fallbacks.split(","):
+            part = part.strip()
+            if part and part not in out:
+                out.append(part)
         return out
 
     # Search

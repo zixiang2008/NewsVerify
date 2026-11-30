@@ -1,6 +1,6 @@
 # NewsVerify Software Specification
 
-**Version:** 0.8.5 (Keystone) · **Release date:** 2026-11-29  
+**Version:** 0.8.6 (Anchor) · **Release date:** 2026-11-30  
 **Repository:** https://github.com/zixiang2008/NewsVerify  
 **Live console:** https://new.caishen.today (LAN: `http://192.168.8.253:8095`)
 
@@ -144,7 +144,7 @@ User input
   -> Subscription polling -> fingerprint diff -> Notification
 ```
 
-The LLM is called through an OpenAI-compatible client with primary/backup endpoints (`LLM_BASE_URL`, `LLM_BASE_URL_FALLBACK`). Internal retries are disabled; endpoint switching is handled by `app/verification/llm.py` with a small circuit breaker, preventing long retry storms.
+The LLM is called through an OpenAI-compatible client with primary/backup endpoints (`LLM_BASE_URL`, `LLM_BASE_URL_FALLBACK`). The OpenAI client's own retries are disabled; endpoint switching and bounded retries are handled by `app/verification/llm.py` with a small circuit breaker, preventing long retry storms. Since v0.8.6, a configured model ID that returns `model_not_found` / `404` is resolved against each endpoint's `/v1/models` and replaced by the first available candidate from `LLM_MODEL_FALLBACKS` within the same request; the resolved ID is cached per process. Current deployment uses `glm-5.3-flash` for claim extraction and `glm-5.4` for verdicts.
 
 ### 4.6 Persistence
 

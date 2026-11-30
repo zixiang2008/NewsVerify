@@ -6,9 +6,9 @@ from this module instead of hard-coding a version string.
 
 from __future__ import annotations
 
-VERSION = "0.8.5"
-RELEASE_DATE = "2026-11-29"
-CODENAME = "Keystone"
+VERSION = "0.8.6"
+RELEASE_DATE = "2026-11-30"
+CODENAME = "Anchor"
 
 THEMES = [
     {"key": "aurora", "name": "极光 · Aurora", "description": "深蓝玻璃质感，默认风格"},
@@ -23,6 +23,17 @@ THEMES = [
 ]
 
 RELEASES = [
+    {
+        "version": "0.8.6",
+        "date": "2026-11-30",
+        "codename": "Anchor",
+        "summary": "修复上游删除模型 ID 导致核查功能整体停摆：配置模型即时回退到 /v1/models 中可用模型，同一请求内自动重试；NAS 配置切换到当前可用的 glm 模型",
+        "changes": [
+            "模型失效自愈：判定/抽取请求遇到 model_not_found / 模型不存在 404 时，实时查询各端点 /v1/models，按 LLM_MODEL_FALLBACKS 优先级选用可用模型并在同一请求内重试，避免一个过期 ID 让所有核查任务在「收到任务」阶段整单报废",
+            "配置更新：LLM_MODEL=glm-5.3-flash（抽取）、LLM_JUDGE_MODEL=glm-5.4（判定），默认回退列表 glm-5.4 / glm-5.3-flash / deepseek-v4.1-flash / deepseek-v4-flash；实测新模型 JSON 模式可用",
+            "回归测试：新增模型 404 分类、fallback 列表解析、失效模型同请求内切换三项测试；端到端「澳大利亚的首都是堪培拉。」恢复 supported 0.9 与新华社证据",
+        ],
+    },
     {
         "version": "0.8.5",
         "date": "2026-11-29",

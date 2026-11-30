@@ -1,6 +1,6 @@
 # NewsVerify ソフトウェア仕様書
 
-**バージョン：** 0.8.5（Keystone） · **リリース日：** 2026-11-29  
+**バージョン：** 0.8.6（Anchor） · **リリース日：** 2026-11-30  
 **リポジトリ：** https://github.com/zixiang2008/NewsVerify  
 **公開コンソール：** https://new.caishen.today（LAN：`http://192.168.8.253:8095`）
 
@@ -144,7 +144,7 @@ Baidu 百科/文庫、QQ、搜狐、虎嗅、**Wikipedia の本文**などのア
   -> Subscription ポーリング -> フィンガープリント差分 -> Notification
 ```
 
-LLM は OpenAI 互換クライアントで主／予備エンドポイント（`LLM_BASE_URL`、`LLM_BASE_URL_FALLBACK`）を呼びます。クライアント内部リトライは無効化し、`app/verification/llm.py` がエンドポイント切替と小さなサーキットブレーカーを担当します。
+LLM は OpenAI 互換クライアントで主／予備エンドポイント（`LLM_BASE_URL`、`LLM_BASE_URL_FALLBACK`）を呼びます。クライアント内部リトライは無効化し、`app/verification/llm.py` がエンドポイント切替、有限リトライ、小さなサーキットブレーカーを担当します。v0.8.6 以降、設定モデルが `model_not_found` / 404 を返す場合は各エンドポイントの `/v1/models` を照会し、`LLM_MODEL_FALLBACKS` の順で利用可能なモデルを選んで同じリクエスト内で再試行します（解決結果はプロセス内でキャッシュ）。現在の運用では主張抽出に `glm-5.3-flash`、判定に `glm-5.4` を使用します。
 
 ### 4.6 永続化
 

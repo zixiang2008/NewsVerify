@@ -19,6 +19,13 @@ You must:
 Return JSON: {"label":..., "confidence":0.0-1.0, "rationale":"...", "counter_argument":"...", "evidence_gaps":["..."], "cited_urls":["..."]}."""
 
 
+def _is_content_filter(message: str) -> bool:
+    """上游安全过滤：智谱系常返回 400 Inappropriate input/output rejected for security reasons。"""
+    m = (message or "").lower()
+    return ("inappropriate input" in m or "rejected for security" in m
+            or "content_filter" in m or "内容审核" in (message or ""))
+
+
 async def judge_claim(claim_text: str, evidence_items: List[Dict[str, Any]]) -> Dict[str, Any]:
     llm = LLMClient()
     settings = get_settings()
@@ -40,7 +47,53 @@ async def judge_claim(claim_text: str, evidence_items: List[Dict[str, Any]]) -> 
         })
     ev_text = json.dumps(compact, ensure_ascii=False, indent=2)
     user = f"Claim:\n{claim_text}\n\nEvidence:\n{ev_text}\n\nJudge now."
-    data = await llm.chat_json(SYSTEM, user, model=settings.llm_judge_model)
+    try:
+        data = await llm.chat_json(SYSTEM, user, model=settings.llm_judge_model)
+    except Exception as _je:  # noqa: BLE001
+        if not _is_content_filter(str(_je)):
+            raise
+        # 2026-11-29 顺风补丁：上游对战争/灾难类正文会返回 400
+        # "Inappropriate input/output rejected for security reasons"。先把片段再压到
+        # 80 字重试一次；仍被拒就把该条判为"需人工复核"，避免整条核查报废、
+        # 连带同一事务里已持久化的证据一起回滚丢失。
+        _slim = []
+        for _c in compact:
+            _x = dict(_c)
+            _x["snippet"] = str(_x.get("snippet") or "")[:80]
+            _slim.append(_x)
+        _user2 = ("Claim:\n" + claim_text + "\n\nEvidence:\n"
+                  + json.dumps(_slim, ensure_ascii=False, indent=2) + "\n\nJudge now.")
+        try:
+            data = await llm.chat_json(SYSTEM, _user2, model=settings.llm_judge_model)
+        except Exception as _je2:  # noqa: BLE001
+            if not _is_content_filter(str(_je2)):
+                raise
+            return {
+                "label": "insufficient_evidence",
+                "confidence": 0.2,
+                "rationale": "判定模型以安全策略拒绝处理该内容（内容过滤），本次未给出结论，需人工复核。",
+                "counter_argument": "",
+                "evidence_gaps": ["内容过滤: " + str(_je2)[:200]],
+                "cited_urls": [],
+            }
+    if not isinstance(data, dict) or data.get("_parse_error") or not data.get("label"):
+        # 2026-11-29 顺风补丁：模型偶尔返回空内容或非 JSON（实测出现 confidence 0、
+        # rationale 空、label 缺省的"假 insufficient_evidence"）。这属于模型没答上来，
+        # 不能当成"证据不足"记库：先重试一次，仍无效才降级并写明原因。
+        try:
+            data = await llm.chat_json(SYSTEM, user, model=settings.llm_judge_model)
+        except Exception as _je3:  # noqa: BLE001
+            data = {"_parse_error": True, "_raw": str(_je3)[:200]}
+        if not isinstance(data, dict) or data.get("_parse_error") or not data.get("label"):
+            return {
+                "label": "insufficient_evidence",
+                "confidence": 0.2,
+                "rationale": "判定模型本次未返回可解析的结论（空内容或非法 JSON），已自动降级，需人工复核。",
+                "counter_argument": "",
+                "evidence_gaps": ["模型空返回: " + str(data)[:200]],
+                "cited_urls": [],
+            }
+
     label = data.get("label", "insufficient_evidence")
     if label not in {"supported", "refuted", "mixed", "insufficient_evidence", "outdated", "not_checkable"}:
         label = "insufficient_evidence"

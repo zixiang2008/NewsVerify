@@ -1,8 +1,16 @@
 # Changelog
 
-All notable changes to NewsVerify are documented here. The current version is **0.8.5 (Keystone, 2026-11-29)**.
+All notable changes to NewsVerify are documented here. The current version is **0.8.6 (Anchor, 2026-11-30)**.
 
 The single source of truth for the version is [`app/version.py`](app/version.py). Web UI, API, `pyproject.toml`, `compose.yaml` and documentation all follow it.
+
+## 0.8.6 — Anchor (2026-11-30)
+
+修复上游网关删除模型 ID 导致核查功能整体停摆约 12 小时的故障（`sn-glm-5-3-flash` → 404 `model_not_found`，主备端点均失败）。
+
+- **模型失效自愈**：遇到 `model_not_found` / `模型不存在` 时，实时查询各端点 `/v1/models`，按 `LLM_MODEL_FALLBACKS` 优先级选取可用模型，**在同一请求内重试**；不再因为一个过期 ID 让所有任务在「收到任务」阶段整单报废。解析结果在进程内缓存，后续调用直接用已验证的 ID。
+- **配置对齐**：`LLM_MODEL=glm-5.3-flash`（主张抽取），`LLM_JUDGE_MODEL=glm-5.4`（判定）；默认回退顺序 `glm-5.4,glm-5.3-flash,deepseek-v4.1-flash,deepseek-v4-flash`。实测两模型 JSON 模式均 HTTP 200。
+- **验证**：新增 3 项回归测试（404 分类、回退列表解析、失效模型同请求内切换）；NAS 端到端「澳大利亚的首都是堪培拉。」→ `supported` 0.9、新华社证据、Top30 命中 BBC，全流程约 37 秒。
 
 ## 0.8.5 — Keystone (2026-11-29)
 

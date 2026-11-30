@@ -2,7 +2,7 @@
 
 > 个人新闻事实核查与追踪服务，部署在群晖 NAS（N150-P）上，通过 Telegram Bot 与网页双入口使用。
 > 域名：`new.caishen.today`（Cloudflare Tunnel 公网入口）；局域网入口：`http://192.168.8.253:8095`。
-> 软件版本：0.8.5（Keystone） · 文档更新：2026-11-29
+> 软件版本：0.8.6（Anchor） · 文档更新：2026-11-30
 
 ---
 
@@ -103,7 +103,7 @@ NewsVerify/
 ├── .gitignore                # 防止 .env / 缓存 / 构建产物进入 Git
 ├── Dockerfile                # 应用镜像（bot/worker 共用）
 ├── compose.yaml              # 三容器编排（db / bot / worker）
-├── pyproject.toml            # 依赖与项目元数据（Python ≥3.11，版本 0.8.5）
+├── pyproject.toml            # 依赖与项目元数据（Python ≥3.11，版本 0.8.6）
 ├── README.md                 # 默认英文入口与导航
 ├── README.zh-CN.md           # 中文入口与导航
 ├── README.ja.md              # 日文入口与导航
@@ -281,10 +281,12 @@ LLM 判定输出 JSON 结构：
 | 主 API | `http://172.17.0.1:3065/v1`（容器内走 Docker 网关；Mac 调试用 `192.168.8.253:3065`） |
 | 备 API | `https://api.caishen.today:8443/v1` |
 | Key | 已写入 `.env`，此处不公开密钥 |
-| 模型 | `gemini-3-flash`（claim 与 judge 均用此模型；原 `auto/deepseek-v4-flash` 不存在，已弃用） |
+| 模型 | `glm-5.3-flash`（claim）/ `glm-5.4`（judge）；上游 `/v1/models` 为准，旧 `sn-glm-5-3-flash`、`gemini-3-flash`、`auto/deepseek-v4-flash` 均已失效 |
 | 搜索 | ddgs 库，实测 NAS 下 yahoo 后端最快最稳（无需密钥），失败退 duckduckgo |
 
 > 容器内 `192.168.8.253:3065` 不通（超时），必须用 `172.17.0.1:3065`；两者指向 NAS 上同一个 3065 服务。LLM 客户端已实现主备切换，主端点熔断后自动走公网备用。
+>
+> v0.8.6 起，模型 ID 不再是一次性硬编码：遇到 `model_not_found` / 404 时实时读取各端点 `/v1/models`，按 `LLM_MODEL_FALLBACKS=glm-5.4,glm-5.3-flash,deepseek-v4.1-flash,deepseek-v4-flash` 选可用模型并在同一请求内重试；无需重建容器即可应对上游模型上下线。
 
 ---
 
