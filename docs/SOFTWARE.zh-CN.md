@@ -144,7 +144,7 @@ NewsVerify 是多个公开研究与评级传统的工程综合。它不购买、
   -> Subscription 轮询 -> 指纹差异 -> Notification
 ```
 
-LLM 通过 OpenAI 兼容客户端访问主备端点（`LLM_BASE_URL`、`LLM_BASE_URL_FALLBACK`）。关闭客户端内部重试，由 `app/verification/llm.py` 做端点切换、有限重试和小型熔断，避免长时间重试风暴。v0.8.6 起，若配置模型返回 `model_not_found` / 404，客户端会实时查询各端点 `/v1/models`，按 `LLM_MODEL_FALLBACKS` 顺序选可用模型并在同一请求内重试，解析结果在进程内缓存。当前部署主张抽取用 `glm-5.3-flash`、判定用 `glm-5.4`。
+LLM 通过 OpenAI 兼容客户端访问主备端点（`LLM_BASE_URL`、`LLM_BASE_URL_FALLBACK`）。关闭客户端内部重试，由 `app/verification/llm.py` 做端点切换、有限重试和小型熔断，避免长时间重试风暴。v0.8.6 起，若配置模型返回 `model_not_found` / 404，客户端会实时查询各端点 `/v1/models`，按 `LLM_MODEL_FALLBACKS` 顺序选可用模型并在同一请求内重试，解析结果在进程内缓存。当前部署主张抽取与判定均用 `glm-5.3-flash`（主备端点均实测可用）。
 
 ### 4.6 持久化
 

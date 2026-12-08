@@ -281,12 +281,12 @@ LLM 判定输出 JSON 结构：
 | 主 API | `http://172.17.0.1:3065/v1`（容器内走 Docker 网关；Mac 调试用 `192.168.8.253:3065`） |
 | 备 API | `https://api.caishen.today:8443/v1` |
 | Key | 已写入 `.env`，此处不公开密钥 |
-| 模型 | `glm-5.3-flash`（claim）/ `glm-5.4`（judge）；上游 `/v1/models` 为准，旧 `sn-glm-5-3-flash`、`gemini-3-flash`、`auto/deepseek-v4-flash` 均已失效 |
+| 模型 | `glm-5.3-flash`（claim 与 judge 均用）；上游 `/v1/models` 为准，旧 `sn-glm-5-3-flash`、`gemini-3-flash`、`auto/deepseek-v4-flash` 均已失效 |
 | 搜索 | ddgs 库，实测 NAS 下 yahoo 后端最快最稳（无需密钥），失败退 duckduckgo |
 
 > 容器内 `192.168.8.253:3065` 不通（超时），必须用 `172.17.0.1:3065`；两者指向 NAS 上同一个 3065 服务。LLM 客户端已实现主备切换，主端点熔断后自动走公网备用。
 >
-> v0.8.6 起，模型 ID 不再是一次性硬编码：遇到 `model_not_found` / 404 时实时读取各端点 `/v1/models`，按 `LLM_MODEL_FALLBACKS=glm-5.4,glm-5.3-flash,deepseek-v4.1-flash,deepseek-v4-flash` 选可用模型并在同一请求内重试；无需重建容器即可应对上游模型上下线。
+> v0.8.6 起，模型 ID 不再是一次性硬编码：遇到 `model_not_found` / 404 时实时读取各端点 `/v1/models`，按 `LLM_MODEL_FALLBACKS=glm-5.3-flash,glm-5.4,deepseek-v4.1-flash,deepseek-v4-flash` 选可用模型并在同一请求内重试；无需重建容器即可应对上游模型上下线。
 
 ---
 

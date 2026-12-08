@@ -144,7 +144,7 @@ User input
   -> Subscription polling -> fingerprint diff -> Notification
 ```
 
-The LLM is called through an OpenAI-compatible client with primary/backup endpoints (`LLM_BASE_URL`, `LLM_BASE_URL_FALLBACK`). The OpenAI client's own retries are disabled; endpoint switching and bounded retries are handled by `app/verification/llm.py` with a small circuit breaker, preventing long retry storms. Since v0.8.6, a configured model ID that returns `model_not_found` / `404` is resolved against each endpoint's `/v1/models` and replaced by the first available candidate from `LLM_MODEL_FALLBACKS` within the same request; the resolved ID is cached per process. Current deployment uses `glm-5.3-flash` for claim extraction and `glm-5.4` for verdicts.
+The LLM is called through an OpenAI-compatible client with primary/backup endpoints (`LLM_BASE_URL`, `LLM_BASE_URL_FALLBACK`). The OpenAI client's own retries are disabled; endpoint switching and bounded retries are handled by `app/verification/llm.py` with a small circuit breaker, preventing long retry storms. Since v0.8.6, a configured model ID that returns `model_not_found` / `404` is resolved against each endpoint's `/v1/models` and replaced by the first available candidate from `LLM_MODEL_FALLBACKS` within the same request; the resolved ID is cached per process. Current deployment uses `glm-5.3-flash` for both claim extraction and verdicts (verified on the primary and backup endpoints).
 
 ### 4.6 Persistence
 

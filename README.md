@@ -26,7 +26,7 @@ NewsVerify turns a news item into verifiable claims, searches open-web evidence,
 ## What is new in 0.8.6
 
 - **Self-healing model IDs**: if the upstream gateway deletes the configured model (`sn-glm-5-3-flash` → 404 `model_not_found`), NewsVerify queries `/v1/models` and retries with an available model in the same request. One stale ID can no longer break every check.
-- **Current models**: `LLM_MODEL=glm-5.3-flash` for extraction, `LLM_JUDGE_MODEL=glm-5.4` for verdicts, with an ordered `LLM_MODEL_FALLBACKS` list.
+- **Current models**: both `LLM_MODEL` and `LLM_JUDGE_MODEL` use `glm-5.3-flash` (verified on primary and backup endpoints), with an ordered `LLM_MODEL_FALLBACKS` list.
 
 ## What is new in 0.8.5
 
